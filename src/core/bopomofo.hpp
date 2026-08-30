@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "jsoncons/json.hpp"
+#include "config/keyboard_layout.hpp"
 #include "system/globals.h"
 #include "utf8cpp/utf8/cpp20.h"
 #include "utils/debugSink.hpp"
@@ -58,7 +59,7 @@ private:
     static constexpr int VK_Y = 0x59;
     static constexpr int VK_Z = 0x5A;
 
-    inline static const std::unordered_map<int, char16_t> vkToBopomofo{{
+    inline static const std::unordered_map<int, char16_t> standard_vk_to_bopomofo{{
         // Standard Zhuyin keyboard layout.
         {VK_1, L'ㄅ'},
         {VK_2, L'ㄉ'},
@@ -109,6 +110,55 @@ private:
         {VK_7, L'˙'},
     }};
 
+    inline static const std::unordered_map<int, char16_t> eten_vk_to_bopomofo{{
+        // Traditional Eten 41-key Zhuyin layout.
+        {VK_A, L'ㄚ'},
+        {VK_B, L'ㄅ'},
+        {VK_C, L'ㄒ'},
+        {VK_D, L'ㄉ'},
+        {VK_E, L'ㄧ'},
+        {VK_F, L'ㄈ'},
+        {VK_G, L'ㄐ'},
+        {VK_H, L'ㄏ'},
+        {VK_I, L'ㄞ'},
+        {VK_J, L'ㄖ'},
+        {VK_K, L'ㄎ'},
+        {VK_L, L'ㄌ'},
+        {VK_M, L'ㄇ'},
+        {VK_N, L'ㄋ'},
+        {VK_O, L'ㄛ'},
+        {VK_P, L'ㄆ'},
+        {VK_Q, L'ㄟ'},
+        {VK_R, L'ㄜ'},
+        {VK_S, L'ㄙ'},
+        {VK_T, L'ㄊ'},
+        {VK_U, L'ㄩ'},
+        {VK_V, L'ㄍ'},
+        {VK_W, L'ㄝ'},
+        {VK_X, L'ㄨ'},
+        {VK_Y, L'ㄡ'},
+        {VK_Z, L'ㄠ'},
+
+        {VK_7, L'ㄑ'},
+        {VK_8, L'ㄢ'},
+        {VK_9, L'ㄣ'},
+        {VK_0, L'ㄤ'},
+        {VK_OEM_MINUS, L'ㄥ'},
+        {VK_OEM_1, L'ㄗ'},
+        {VK_OEM_COMMA, L'ㄓ'},
+        {VK_OEM_PERIOD, L'ㄔ'},
+        {VK_OEM_2, L'ㄕ'},
+        {VK_OEM_7, L'ㄘ'},
+        {VK_OEM_PLUS, L'ㄦ'},
+
+        // Tone keys. The first tone is entered with Space.
+        {VK_SPACE, L' '},
+        {VK_2, L'ˊ'},
+        {VK_3, L'ˇ'},
+        {VK_4, L'ˋ'},
+        {VK_1, L'˙'},
+    }};
+
 public:
     inline static const std::unordered_set<char16_t> initial{
         u'ㄅ', u'ㄆ', u'ㄇ', u'ㄈ', u'ㄉ', u'ㄊ', u'ㄋ', u'ㄌ', u'ㄍ', u'ㄎ', u'ㄏ',
@@ -119,8 +169,13 @@ public:
     inline static const std::unordered_set<char16_t> tone{u' ', u'ˊ', u'ˇ', u'ˋ', u'˙'};
 
     static std::optional<char16_t> lookup(int vk) {
-        const auto it = vkToBopomofo.find(vk);
-        if (it == vkToBopomofo.end()) return std::nullopt;
+        // Settings live in HKCU and may be changed while an application hosting
+        // this TSF DLL is running, so read the small value for each key event.
+        const auto& mapping = config::read_keyboard_layout() == config::KeyboardLayout::eten
+                                  ? eten_vk_to_bopomofo
+                                  : standard_vk_to_bopomofo;
+        const auto it = mapping.find(vk);
+        if (it == mapping.end()) return std::nullopt;
         return it->second;
     }
 };
